@@ -197,7 +197,7 @@ $('#vList').addEventListener('click',e=>{
 });
 
 /* ---------- Form ---------- */
-function blank(){const it={};for(const i of ITEMS)it[i.k]={s:'',n:'',p:[],v:''};return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),machine:ld('vm_machine',''),loc:'',tech:ld('vm_tech',''),type:'Routine service',startedAt:Date.now(),it,rem:''}}
+function blank(){const it={};for(const i of ITEMS)it[i.k]={s:'',n:'',p:[],v:''};return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),machine:ld('vm_machine','')||'Bugis Machine',loc:'198698',tech:ld('vm_tech',''),type:'Routine service',startedAt:Date.now(),it,rem:''}}
 function itemHTML(it){const st=cur.it[it.k];return `<div class="it${done(it.k)?' done':''}" id="it-${it.k}">
 <div class="il"><span>${esc(it.l)}</span>${it.ph?'<span class="req">Photo required</span>':''}</div>
 ${it.num?`<label class="num"><input type="number" inputmode="decimal" step="0.1" data-v="${it.k}" value="${esc(st.v)}" aria-label="${esc(it.l)} in ${it.num}" placeholder="e.g. 4.5"><span>${it.num}</span></label>`:''}
@@ -209,7 +209,7 @@ ${it.num?`<label class="num"><input type="number" inputmode="decimal" step="0.1"
 function openForm(){
  if(!cur){cur=blank();saveDraft()}
  $('#form').innerHTML=`<div class="meta">
-<label>Machine ID *<input data-f="machine" value="${esc(cur.machine)}" placeholder="e.g. VM-0123" autocapitalize="characters"></label>
+<label>Machine ID *<input data-f="machine" value="${esc(cur.machine)}" placeholder="e.g. Bugis Machine"></label>
 <label>Visit type<select data-f="type">${['Routine service','Repair callout','Restock only','Installation'].map(o=>`<option${o===cur.type?' selected':''}>${o}</option>`).join('')}</select></label>
 <label>Location<input data-f="loc" value="${esc(cur.loc)}" placeholder="Site, building, level"></label>
 <label>Technician<input data-f="tech" value="${esc(cur.tech)}" placeholder="Your name" autocomplete="name"></label>
