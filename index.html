@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Vending Service Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical field tool, calm and fast with one thumb.
+   IDEA: a technician's service job card clipped to the machine.
+   PICTURE: the live checklist itself, with photo evidence strips.
+   COLOUR+TYPE: graphite band, coin-yellow accent, pass green / fail red; Barlow Condensed + Inter.
+   LAYOUT: one column, sticky progress + submit bar at the thumb. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#14181f,#eef0f3);--mut:light-dark(#5b6472,#9aa3b0);--line:light-dark(#e3e6ea,#272d35);--card:light-dark(#f4f5f7,#171b21);--band:#14181f;--acc:#ffc21a;--ok:light-dark(#0f8a4b,#3fcf86);--bad:light-dark(#d3261f,#ff6b5e);--na:light-dark(#6b7480,#8b94a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--acc);color:#14181f;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.mut{color:var(--mut)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:14px}
+.logo{width:40px;height:40px;flex:none}
+.top h1{font-size:26px;flex:1}.top h1 small{display:block;font:500 13px Inter,sans-serif;color:#aab2bd}
+.top .btn{min-height:44px;padding:0 16px}
+</style>
+<header class="top"><div class="wrap">
+<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="2" width="28" height="36" rx="4" fill="#2a313b"/><rect x="10" y="6" width="14" height="20" rx="2" fill="#ffc21a"/><g fill="#14181f"><rect x="12" y="9" width="10" height="2"/><rect x="12" y="14" width="10" height="2"/><rect x="12" y="19" width="10" height="2"/></g><rect x="27" y="7" width="4" height="6" rx="1" fill="#8b94a0"/><rect x="10" y="30" width="14" height="4" rx="1" fill="#0f1216"/></svg>
+<h1>Vending service check<small id="who">Checklist with photo evidence, saved to iCloud</small></h1>
+<button class="btn" id="newBtn" type="button">New check</button>
+</div></header>
+
+<style>
+.view{padding-block:20px 40px}
+.sr{display:flex;gap:10px;margin-bottom:14px}
+.draft{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--acc);color:#14181f;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.draft b{display:block}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;padding:14px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;min-height:64px}
+.rec b{font-size:17px}.rec .mut{font-size:14px}
+.badge{align-self:center;white-space:nowrap;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;grid-row:span 2}
+.badge.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.badge.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.empty{text-align:center;padding:48px 16px;border:2px dashed var(--line);border-radius:16px}
+.empty h2{font-size:28px;margin-bottom:6px}
+.note{font-size:14px;margin:12px 0 0}
+</style>
+<main id="vList" class="view wrap">
+<div id="draftBox"></div>
+<div class="sr"><input id="q" type="search" placeholder="Search machine ID, location or technician" aria-label="Search history"></div>
+<div id="list"><p class="mut">Loading history…</p></div>
+<p class="note mut" id="store"></p>
+</main>
+
+<style>
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--card);padding:16px;border-radius:16px}
+.meta label{font-size:14px;font-weight:600;display:grid;gap:6px}
+.meta .full{grid-column:1/-1}
+.sec{margin-top:26px}.sec h2{font-size:24px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:6px}
+.sec h2 span{font:600 13px Inter,sans-serif;color:var(--mut)}
+.it{padding:14px 0;border-bottom:1px solid var(--line);scroll-margin:90px}
+.it.flash{animation:fl 1.2s}@keyframes fl{0%,60%{background:color-mix(in srgb,var(--acc) 35%,transparent)}}
+.il{display:flex;gap:8px;align-items:baseline;justify-content:space-between;font-weight:600}
+.req{font-size:12px;color:var(--mut);white-space:nowrap}
+.it.done .req{color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:1 1 220px}
+.seg button{flex:1;min-height:46px;border:0;background:none;font-weight:600;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on[data-s=pass]{background:var(--ok);color:#fff}
+.seg button.on[data-s=fail]{background:var(--bad);color:#fff}
+.seg button.on[data-s=na]{background:var(--na);color:#fff}
+.cam,.nb{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;cursor:pointer}
+.cam svg{width:20px;height:20px}
+.num{display:flex;align-items:center;gap:8px;margin-top:10px;max-width:200px}
+.num span{font-weight:600}
+.it textarea{margin-top:10px;min-height:70px;resize:vertical}
+.th{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.th:empty{display:none}
+.ph{position:relative;width:84px;height:84px;flex:none}
+.ph img{width:100%;height:100%;object-fit:cover;border-radius:10px;cursor:zoom-in;background:var(--card)}
+.ph button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;line-height:1}
+.rem{margin-top:26px}.rem label{font-weight:600;display:grid;gap:6px}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom));z-index:5}
+.bar .wrap{display:flex;gap:12px;align-items:center}
+.pg{flex:1;font-size:14px;font-weight:600}
+.pg i{display:block;height:8px;border-radius:9px;background:var(--card);margin-top:6px;overflow:hidden}
+.pg i b{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.miss{background:color-mix(in srgb,var(--bad) 10%,var(--bg));border:1px solid var(--bad);border-radius:12px;padding:12px 14px;margin-top:20px;font-size:14px}
+.miss ul{margin:6px 0 0;padding-left:18px}.miss a{color:inherit}
+.disc{margin-top:22px}
+@media(max-width:600px){.meta{grid-template-columns:minmax(0,1fr)}.top h1 small{display:none}}
+</style>
+<div id="vForm" hidden>
+<main class="view wrap" id="form"></main>
+<div class="bar"><div class="wrap"><div class="pg"><span id="pgT">0 of 0 done</span><i><b id="pgB"></b></i></div><button class="btn" id="sub" type="button">Submit</button></div></div>
+</div>
+
+<style>
+.rh{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.rh h2{font-size:40px}.rh .badge{font-size:15px;padding:6px 14px}
+.save{background:var(--acc);color:#14181f;border-radius:14px;padding:16px;margin-bottom:18px}.save p{margin:6px 0 12px;font-size:15px}.save .btn{background:#14181f;color:#ffc21a;width:100%}
+.fl{background:color-mix(in srgb,var(--bad) 10%,var(--bg));border-left:5px solid var(--bad);border-radius:8px;padding:12px 16px;margin-bottom:10px}
+.fl p{margin:6px 0}
+#rep h3{font-size:22px;margin:22px 0 4px;border-bottom:3px solid var(--ink);padding-bottom:4px}
+.rl{list-style:none;margin:0;padding:0}
+.rl li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.rl p{margin:2px 0 0;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line);margin-top:6px}
+.dot.pass{background:var(--ok)}.dot.fail{background:var(--bad)}.dot.na{background:var(--na)}
+.st{font-size:14px;font-weight:600;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:grid;place-items:center;z-index:20;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);cursor:zoom-out}
+.lb img{max-width:100%;max-height:92vh;border-radius:8px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:30;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+</style>
+<main id="vRep" class="view wrap" hidden><div id="rep"></div></main>
+<div class="lb" id="lb" hidden><img id="lbImg" alt="Evidence photo"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const CL=[
+ {t:'Arrival',i:[{k:'before',l:'Photo of machine on arrival',ph:1}]},
+ {t:'Exterior and safety',i:[{k:'cab',l:'Cabinet, glass and panels undamaged'},{k:'sign',l:'Signage, price labels and contact sticker in place'},{k:'pwr',l:'Power cable, plug and socket safe'},{k:'lvl',l:'Machine level and stable'}]},
+ {t:'Payment',i:[{k:'coin',l:'Coin mechanism accepts coins and gives change'},{k:'notev',l:'Note validator accepts notes'},{k:'card',l:'Cashless reader test transaction OK'},{k:'cash',l:'Cash box collected and secured'}]},
+ {t:'Cooling',i:[{k:'temp',l:'Cabinet temperature',num:'°C'},{k:'coil',l:'Condenser coil and fan clean'},{k:'seal',l:'Door seal intact, no condensation'}]},
+ {t:'Vending',i:[{k:'vend',l:'Test vend from each tray'},{k:'sens',l:'Drop sensor detects product'},{k:'stock',l:'Stock topped up, expired items removed'},{k:'jam',l:'Jams cleared, spirals aligned'}]},
+ {t:'Cleaning',i:[{k:'int',l:'Interior and trays wiped'},{k:'bin',l:'Delivery bin cleaned'},{k:'ext',l:'Exterior and glass cleaned'}]},
+ {t:'Closing',i:[{k:'err',l:'No error codes on display'},{k:'lock',l:'Door closed and locked'},{k:'after',l:'Photo of machine on departure',ph:1}]}
+];
+const ITEMS=CL.flatMap(s=>s.i),BYK=Object.fromEntries(ITEMS.map(i=>[i.k,i]));
+const S={pass:'Pass',fail:'Fail',na:'N/A'};
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const sv=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const fmt=t=>t?new Date(t).toLocaleString('en-SG',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const src=p=>p&&typeof p.id==='string'?'/_blob/'+encodeURIComponent(p.id):(p&&typeof p.url==='string'&&p.url.startsWith('data:image/')?p.url:'');
+let dl=null,hist=ld('vm_hist',[]),cur=ld('vm_draft',null),canWrite=true,tT,dT,lastPdf=null;
+
+function toast(m,ms=2600){const t=$('#toast');clearTimeout(tT);if(!m){t.hidden=true;return}t.textContent=m;t.hidden=false;tT=setTimeout(()=>t.hidden=true,ms)}
+function show(v){for(const id of['vList','vForm','vRep'])$('#'+id).hidden=id!==v;$('#newBtn').hidden=v==='vForm'||!canWrite;scrollTo(0,0)}
+function saveDraft(){clearTimeout(dT);dT=setTimeout(()=>{try{localStorage.setItem('vm_draft',JSON.stringify(cur))}catch(e){try{const c=JSON.parse(JSON.stringify(cur));for(const k in c.it)c.it[k].p=[];localStorage.setItem('vm_draft',JSON.stringify(c))}catch(e2){}}},300)}
+const thumbs=(ps,k)=>(ps||[]).map((p,i)=>{const s=src(p);return s?`<span class="ph"><img src="${esc(s)}" alt="Evidence photo ${i+1}" data-z>${k?`<button type="button" data-x="${k}" data-i="${i}" aria-label="Remove photo">×</button>`:''}</span>`:''}).join('');
+const done=k=>{const it=BYK[k],st=cur.it[k];return it.ph?st.p.length>0:!!st.s};
+
+/* ---------- History ---------- */
+function rows(){return hist}
+function issues(r){return ITEMS.filter(it=>r.it?.[it.k]?.s==='fail').length}
+function renderList(){
+ const q=$('#q').value.trim().toLowerCase();
+ const rs=rows().filter(r=>!q||[r.machine,r.loc,r.tech].join(' ').toLowerCase().includes(q));
+ $('#draftBox').innerHTML=cur?`<div class="draft"><div><b>Check in progress: ${esc(cur.machine||'No machine ID yet')}</b><span>Started ${esc(fmt(cur.startedAt))}</span></div><button class="btn ghost" style="border-color:#14181f;color:#14181f" id="resume" type="button">Resume</button></div>`:'';
+ $('#list').innerHTML=rs.length?rs.map(r=>{const n=issues(r);return `<button class="rec" type="button" data-r="${esc(r.id)}"><b>${esc(r.machine)}</b><span class="badge ${n?'bad':'ok'}">${n?n+(n>1?' issues':' issue'):'All clear'}</span><span class="mut">${esc([r.loc,fmt(r.submittedAt),r.tech].filter(Boolean).join(' · '))}</span></button>`}).join('')
+ :(q?'<p class="mut">No checks match that search.</p>':`<div class="empty"><h2>No checks yet</h2><p class="mut">Tap <b>New check</b> at the machine. Each item gets Pass, Fail or N/A, with photos stamped with the machine ID and time.</p></div>`);
+}
+$('#q').addEventListener('input',renderList);
+$('#vList').addEventListener('click',e=>{
+ if(e.target.closest('#resume')){openForm();return}
+ const b=e.target.closest('[data-r]');if(b){const r=rows().find(x=>x.id===b.dataset.r);if(r)openRep(r)}
+});
+
+/* ---------- Form ---------- */
+function blank(){const it={};for(const i of ITEMS)it[i.k]={s:'',n:'',p:[],v:''};return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),machine:ld('vm_machine',''),loc:'',tech:ld('vm_tech',''),type:'Routine service',startedAt:Date.now(),it,rem:''}}
+function itemHTML(it){const st=cur.it[it.k];return `<div class="it${done(it.k)?' done':''}" id="it-${it.k}">
+<div class="il"><span>${esc(it.l)}</span>${it.ph?'<span class="req">Photo required</span>':''}</div>
+${it.num?`<label class="num"><input type="number" inputmode="decimal" step="0.1" data-v="${it.k}" value="${esc(st.v)}" aria-label="${esc(it.l)} in ${it.num}" placeholder="e.g. 4.5"><span>${it.num}</span></label>`:''}
+<div class="row">${it.ph?'':`<div class="seg" role="group" aria-label="${esc(it.l)}">${Object.keys(S).map(s=>`<button type="button" data-s="${s}" data-k="${it.k}" class="${st.s===s?'on':''}" aria-pressed="${st.s===s}">${S[s]}</button>`).join('')}</div>`}
+<label class="cam">${CAM}<span>${it.ph?'Take photo':'Photo'}</span><input type="file" accept="image/*" multiple data-p="${it.k}" hidden></label>
+<button type="button" class="nb" data-n="${it.k}">Note</button></div>
+<textarea data-t="${it.k}" placeholder="What did you find or fix?" aria-label="Note for ${esc(it.l)}" ${st.n||st.s==='fail'?'':'hidden'}>${esc(st.n)}</textarea>
+<div class="th" id="th-${it.k}">${thumbs(st.p,it.k)}</div></div>`}
+function openForm(){
+ if(!cur){cur=blank();saveDraft()}
+ $('#form').innerHTML=`<div class="meta">
+<label>Machine ID *<input data-f="machine" value="${esc(cur.machine)}" placeholder="e.g. VM-0123" autocapitalize="characters"></label>
+<label>Visit type<select data-f="type">${['Routine service','Repair callout','Restock only','Installation'].map(o=>`<option${o===cur.type?' selected':''}>${o}</option>`).join('')}</select></label>
+<label>Location<input data-f="loc" value="${esc(cur.loc)}" placeholder="Site, building, level"></label>
+<label>Technician<input data-f="tech" value="${esc(cur.tech)}" placeholder="Your name" autocomplete="name"></label>
+<p class="full mut" style="margin:0;font-size:14px">Started ${esc(fmt(cur.startedAt))}. Every photo is stamped with the machine ID, item and time. Keep this page open until you submit, as photos may not survive closing it.</p></div>
+${CL.map(s=>`<section class="sec"><h2>${esc(s.t)}<span>${s.i.length} item${s.i.length>1?'s':''}</span></h2>${s.i.map(itemHTML).join('')}</section>`).join('')}
+<div class="rem"><label>Remarks / follow-up needed<textarea data-f="rem" placeholder="Parts ordered, next visit, anything the next technician should know">${esc(cur.rem)}</textarea></label></div>
+<div id="miss"></div>
+<div class="disc"><button class="btn ghost" type="button" id="disc">Discard this check</button></div>`;
+ prog();show('vForm');
+}
+function prog(){const n=ITEMS.filter(i=>done(i.k)).length;$('#pgT').textContent=`${n} of ${ITEMS.length} done`;$('#pgB').style.width=(n/ITEMS.length*100)+'%'}
+function mark(k){const el=$('#it-'+k);el.classList.toggle('done',done(k));el.querySelectorAll('[data-s]').forEach(b=>{const on=b.dataset.s===cur.it[k].s;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#th-'+k).innerHTML=thumbs(cur.it[k].p,k);prog()}
+const F=$('#form');
+F.addEventListener('click',e=>{
+ const t=e.target;let b;
+ if(b=t.closest('[data-s]')){const st=cur.it[b.dataset.k];st.s=st.s===b.dataset.s?'':b.dataset.s;if(st.s==='fail'){const ta=$(`[data-t="${b.dataset.k}"]`);ta.hidden=false}mark(b.dataset.k);saveDraft();return}
+ if(b=t.closest('[data-n]')){const ta=$(`[data-t="${b.dataset.n}"]`);ta.hidden=false;ta.focus();return}
+ if(b=t.closest('[data-x]')){cur.it[b.dataset.x].p.splice(+b.dataset.i,1);mark(b.dataset.x);saveDraft();return}
+ if(t.closest('#disc')){const d=$('#disc');if(d.dataset.arm){cur=null;sv('vm_draft',null);renderList();show('vList');toast('Check discarded')}else{d.dataset.arm=1;d.textContent='Tap again to discard';setTimeout(()=>{if(d.isConnected){delete d.dataset.arm;d.textContent='Discard this check'}},4000)}return}
+ if(b=t.closest('.miss a')){e.preventDefault();const el=$('#it-'+b.dataset.go)||$('[data-f="machine"]');el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+});
+F.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.f){cur[t.dataset.f]=t.value;if(t.dataset.f==='tech')sv('vm_tech',t.value)}
+ else if(t.dataset.t)cur.it[t.dataset.t].n=t.value;
+ else if(t.dataset.v)cur.it[t.dataset.v].v=t.value;
+ saveDraft()});
+F.addEventListener('change',e=>{const t=e.target;if(t.dataset.f==='type'){cur.type=t.value;saveDraft()}if(t.dataset.p&&t.files.length){addPhotos(t.dataset.p,[...t.files]);t.value=''}});
+
+function stamp(f,txt){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const M=1400,sc=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*sc),h=Math.round(im.naturalHeight*sc);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+  const fs=Math.max(14,Math.round(w/42)),bh=Math.round(fs*1.9);x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,h-bh,w,bh);
+  x.font=`600 ${fs}px Inter,system-ui,sans-serif`;x.fillStyle='#ffc21a';x.fillText(txt,fs*.6,h-bh/2+fs*.36,w-fs*1.2);
+  URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',.78)};
+ im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('load'))};im.src=u})}
+const toData=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
+async function addPhotos(k,files){const st=cur.it[k],lab=BYK[k].l;let ok=0;
+ for(const f of files){toast(files.length>1?`Saving photo ${ok+1} of ${files.length}…`:'Saving photo…',60000);
+  try{const blob=await stamp(f,`${cur.machine||'No ID'} · ${lab} · ${fmt(Date.now())}`);
+   const p={url:await toData(blob)};
+   st.p.push(p);ok++;mark(k);saveDraft()}catch(e){toast('A photo could not be saved. Please try again.');return}}
+ toast(ok>1?`${ok} photos added`:'Photo added')}
+
+function check(){const m=[];if(!cur.machine.trim())m.push(['machine','Machine ID is missing']);
+ for(const it of ITEMS){const st=cur.it[it.k];
+  if(!done(it.k))m.push([it.k,it.ph?`${it.l}: photo needed`:`${it.l}: not checked`]);
+  else if(st.s==='fail'&&!st.n.trim()&&!st.p.length)m.push([it.k,`${it.l}: failed, add a note or photo`]);
+  if(it.num&&st.s!=='na'&&done(it.k)&&String(st.v).trim()==='')m.push([it.k,`${it.l}: enter the reading`])}
+ return m}
+$('#sub').addEventListener('click',async()=>{
+ const m=check(),box=$('#miss');
+ if(m.length){box.innerHTML=`<div class="miss"><b>${m.length} thing${m.length>1?'s':''} to finish before submitting</b><ul>${m.slice(0,12).map(([k,t])=>`<li><a href="#" data-go="${esc(k)}">${esc(t)}</a></li>`).join('')}</ul></div>`;box.scrollIntoView({behavior:'smooth',block:'center'});return}
+ box.innerHTML='';const btn=$('#sub');btn.disabled=true;btn.textContent='Saving…';
+ const it={},lite={};for(const i of ITEMS){const s=cur.it[i.k];it[i.k]={s:s.s,n:s.n.trim(),v:String(s.v??''),p:s.p.slice()};lite[i.k]={s:s.s,n:s.n.trim(),v:String(s.v??''),pc:s.p.length}}
+ const rec={id:cur.id,machine:cur.machine.trim(),loc:cur.loc.trim(),tech:cur.tech.trim(),type:cur.type,rem:cur.rem.trim(),startedAt:cur.startedAt,submittedAt:Date.now(),it};
+ sv('vm_machine',rec.machine);
+ hist=[{...rec,it:lite},...hist.filter(r=>r.id!==rec.id)].slice(0,200);sv('vm_hist',hist);
+ cur=null;sv('vm_draft',null);clearTimeout(dT);renderList();openRep(rec);toast('Check submitted. Now save the PDF.');
+ btn.disabled=false;btn.textContent='Submit'
+});
+
+/* ---------- Report ---------- */
+function summary(r){const L=[`VENDING SERVICE CHECK — ${r.machine}`,`${r.type} · ${r.loc||'No location'} · ${fmt(r.submittedAt)}`,`Technician: ${r.tech||'—'}`,''];
+ for(const s of CL){L.push(s.t.toUpperCase());for(const it of s.i){const st=r.it?.[it.k]||{};L.push(`- ${it.l}: ${it.ph?(st.p?.length?st.p.length+' photo(s)':'no photo'):(S[st.s]||'—')}${it.num&&st.v?` (${st.v} ${it.num})`:''}${st.n?` — ${st.n}`:''}`)}L.push('')}
+ if(r.rem)L.push('Remarks: '+r.rem);return L.join('\n')}
+function openRep(r){const fails=ITEMS.filter(it=>r.it?.[it.k]?.s==='fail');
+ $('#rep').innerHTML=`<div class="rh"><div><h2>${esc(r.machine)}</h2><p class="mut" style="margin:6px 0 0">${esc([r.type,r.loc,fmt(r.submittedAt),r.tech].filter(Boolean).join(' · '))}</p></div><span class="badge ${fails.length?'bad':'ok'}">${fails.length?fails.length+(fails.length>1?' issues':' issue'):'All clear'}</span></div>
+<div class="save"><b>Save this report to iCloud</b><p>${r.it&&Object.values(r.it).some(x=>x.p)?'Tap the button, then choose <b>Save to Files</b> and pick a <b>Vending</b> folder in iCloud Drive. The PDF includes every photo.':'This check was saved as a PDF when it was submitted. You can save a copy again here, without the photos.'}</p><button class="btn" id="svp" type="button" disabled>Preparing PDF…</button></div>
+${fails.length?`<div class="fl"><b>Needs attention</b>${fails.map(it=>`<p>${esc(it.l)} — ${esc(r.it[it.k].n||'see photo')}</p>`).join('')}</div>`:''}
+${CL.map(s=>`<h3>${esc(s.t)}</h3><ul class="rl">${s.i.map(it=>{const st=r.it?.[it.k]||{},np=st.p?.length||st.pc||0,cls=it.ph?(np?'pass':''):(st.s||'');return `<li><span class="dot ${cls}"></span><div>${esc(it.l)}${it.num&&st.v?` — <b>${esc(st.v)} ${it.num}</b>`:''}${st.n?`<p class="mut">${esc(st.n)}</p>`:''}<div class="th">${thumbs(st.p,null)}</div></div><span class="st">${esc(it.ph?(np?'Photo ✓':'—'):(S[st.s]||'—'))}${!it.ph&&np&&!st.p?` · ${np} photo${np>1?'s':''}`:''}</span></li>`}).join('')}</ul>`).join('')}
+${r.rem?`<h3>Remarks</h3><p>${esc(r.rem)}</p>`:''}
+<div class="acts"><button class="btn" id="cp" type="button">Copy summary</button><button class="btn ghost" id="bk" type="button">Back to history</button></div>`;
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(summary(r));toast('Summary copied — paste it into email or Teams')}catch(e){toast('Copy was blocked by the browser')}};
+ $('#bk').onclick=()=>{renderList();show('vList')};
+ const sb=$('#svp');lastPdf=null;sb.onclick=savePdf;
+ const go=()=>{sb.disabled=true;sb.textContent='Preparing PDF…';buildPdf(r).then(p=>{lastPdf=p;sb.disabled=false;sb.textContent='Save PDF to Files';sb.onclick=savePdf}).catch(()=>{sb.disabled=false;sb.textContent='PDF failed. Tap to retry';sb.onclick=go})};
+ show('vRep');setTimeout(go,50)}
+async function buildPdf(r){
+ if(!window.jspdf)throw new Error('lib');
+ const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=14,B=283;let y;
+ const clean=t=>String(t??'').replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2019\u201C\u201D\n]/g,'');
+ const txt=(t,{size=10,bold=false,col=[20,24,31],x=M,w=W-2*M}={})=>{d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(size);d.setTextColor(...col);for(const l of d.splitTextToSize(clean(t),w)){if(y>B){d.addPage();y=M+4}d.text(l,x,y);y+=size*.42}};
+ d.setFillColor(20,24,31);d.rect(0,0,W,30,'F');d.setFont('helvetica','bold');d.setFontSize(20);d.setTextColor(255,194,26);d.text('Vending Service Check',M,14);
+ const fails=ITEMS.filter(it=>r.it?.[it.k]?.s==='fail');
+ d.setFontSize(11);d.setTextColor(255,255,255);d.text(clean(`${r.machine}  |  ${fmt(r.submittedAt)}  |  ${fails.length?fails.length+' issue(s)':'All clear'}`),M,23);
+ y=40;txt(`Visit type: ${r.type}`);txt(`Location: ${r.loc||'-'}`);txt(`Technician: ${r.tech||'-'}`);txt(`Started: ${fmt(r.startedAt)}`);y+=3;
+ if(fails.length){txt('Needs attention',{size:12,bold:true,col:[211,38,31]});for(const it of fails)txt(`- ${it.l}: ${r.it[it.k].n||'see photo'}`);y+=3}
+ const SC={pass:[15,138,75],fail:[211,38,31],na:[107,116,128]};
+ for(const s of CL){if(y>B-12){d.addPage();y=M+4}y+=2;txt(s.t,{size:13,bold:true});d.setDrawColor(20,24,31);d.setLineWidth(.6);d.line(M,y-3,W-M,y-3);y+=1.5;
+  for(const it of s.i){const st=r.it?.[it.k]||{},np=st.p?.length||st.pc||0;
+   const lab=it.l+(it.num&&st.v?`: ${st.v} ${it.num}`:'');const status=it.ph?(np?'Photo':'-'):(S[st.s]||'-');
+   const y0=y;txt(lab,{w:W-2*M-30});const yE=y;d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(...(it.ph?(np?SC.pass:SC.na):(SC[st.s]||SC.na)));d.text(status+(np&&!it.ph?` (${np})`:''),W-M,y0,{align:'right'});y=yE;
+   if(st.n)txt(st.n,{size:9,col:[91,100,114],x:M+4,w:W-2*M-34});y+=1.2}}
+ if(r.rem){y+=3;txt('Remarks',{size:13,bold:true});txt(r.rem)}
+ const photos=[];for(const it of ITEMS)for(const p of (r.it?.[it.k]?.p||[]))if(src(p))photos.push([it.l,src(p)]);
+ if(photos.length){d.addPage();y=M+4;txt(`Photo evidence (${photos.length})`,{size:14,bold:true});y+=2;
+  for(const [lab,u] of photos){const pr=d.getImageProperties(u);let w=W-2*M,h=w*pr.height/pr.width;if(h>115){h=115;w=h*pr.width/pr.height}
+   if(y+h+8>290){d.addPage();y=M+4}d.addImage(u,'JPEG',M,y,w,h);y+=h+5;txt(lab,{size:9,col:[91,100,114]});y+=3}}
+ const pages=d.getNumberOfPages();for(let i=1;i<=pages;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(140,140,140);d.text(`Page ${i} of ${pages}`,W-M,292,{align:'right'})}
+ const dt=new Date(r.submittedAt),pad=n=>String(n).padStart(2,'0');
+ const name=`${(r.machine||'Machine').replace(/[^A-Za-z0-9 _.-]/g,'')} ${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}${pad(dt.getMinutes())}.pdf`;
+ return {blob:d.output('blob'),name}}
+async function savePdf(){if(!lastPdf)return;const {blob,name}=lastPdf;
+ if(dl){try{await dl.save({filename:name,data:blob});toast('Report saved');return}catch(e){const c=e&&e.code;if(c==='declined'){toast('Save cancelled');return}if(c==='rate_limited'){toast('Please wait a moment and try again');return}}}
+ const f=new File([blob],name,{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);toast('Downloaded. Find it in Files, Downloads.')}
+
+document.addEventListener('click',e=>{const im=e.target.closest('img[data-z]');if(im){$('#lbImg').src=im.src;$('#lb').hidden=false}});
+$('#lb').addEventListener('click',()=>$('#lb').hidden=true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#lb').hidden=true});
+$('#newBtn').addEventListener('click',()=>{if(!cur)cur=blank();openForm()});
+
+renderList();
+$('#store').textContent='Nothing is uploaded. Each submitted check becomes a PDF report (with photos) that you save to iCloud Drive. This list only remembers past checks on this phone.';
+(async()=>{const C=window.claude;if(C&&C.use){try{dl=await C.use('downloads')}catch(e){}}})();
+}
+</script>
+</body></html>
